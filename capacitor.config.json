@@ -1,0 +1,14 @@
+{
+  "appId": "com.gravitypomo.app",
+  "appName": "Gravity Pomo",
+  "webDir": "www",
+  "android": {
+    "buildOptions": {
+      "keystorePath": null,
+      "keystoreAlias": null
+    }
+  },
+  "plugins": {
+    "Haptics": {}
+  }
+}

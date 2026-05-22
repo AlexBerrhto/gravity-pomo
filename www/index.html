@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f0f0f" />
+  <title>Gravity Pomo</title>
+  <style>
+    :root {
+      --coral: #D85A30;
+      --coral-light: #F5C4B3;
+      --coral-dark: #993C1D;
+      --teal: #1D9E75;
+      --teal-light: #9FE1CB;
+      --teal-dark: #0F6E56;
+      --gray: #888780;
+      --gray-light: #D3D1C7;
+      --bg: #0f0f0f;
+      --surface: #1a1a1a;
+      --border: #2a2a2a;
+      --text: #f0f0f0;
+      --text-muted: #888;
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: max(env(safe-area-inset-top, 16px), 24px) 20px max(env(safe-area-inset-bottom, 16px), 20px);
+      overflow: hidden;
+      user-select: none;
+    }
+
+    header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .version-tag {
+      font-size: 10px;
+      color: var(--text-muted);
+      letter-spacing: 1px;
+    }
+
+    .app-name {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .settings-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 18px;
+      transition: background 0.2s;
+    }
+    .settings-icon:active { background: #2a2a2a; }
+
+    .labels-row {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .side-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .side-label b { font-weight: 600; font-size: 15px; }
+    .side-label.left b { color: var(--teal); }
+    .side-label.right b { color: var(--coral); }
+
+    .arrow { font-size: 12px; }
+
+    #tube-wrap {
+      width: 100%;
+    }
+
+    #tube {
+      width: 100%;
+      height: 100px;
+      display: block;
+    }
+
+    .timer-section {
+      text-align: center;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    #timer-val {
+      font-size: clamp(72px, 22vw, 96px);
+      font-weight: 700;
+      letter-spacing: -5px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      transition: color 0.4s;
+      line-height: 1;
+    }
+
+    #mode-lbl {
+      font-size: 12px;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      transition: color 0.4s;
+      min-height: 15px;
+    }
+
+    .sessions-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .session-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--border);
+      transition: background 0.3s;
+    }
+    .session-dot.done { background: var(--coral); }
+
+    .bottom-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 1px;
+      opacity: 0.6;
+      text-align: center;
+    }
+
+    /* iOS permission banner */
+    #perm-banner {
+      display: none;
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      text-align: center;
+    }
+    #perm-banner p { font-size: 13px; color: var(--text-muted); margin-bottom: 10px; }
+    #perm-btn {
+      background: var(--coral);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 24px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+    }
+    #perm-btn:active { opacity: 0.85; }
+
+    /* Settings overlay */
+    #settings-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 10;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0 0 max(env(safe-area-inset-bottom,16px),16px);
+    }
+    #settings-overlay.open { display: flex; }
+
+    #settings-sheet {
+      width: 100%;
+      max-width: 420px;
+      background: #1c1c1e;
+      border-radius: 24px 24px 0 0;
+      padding: 24px 20px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      background: #444;
+      border-radius: 2px;
+      margin: 0 auto 4px;
+    }
+
+    .sheet-title {
+      font-size: 17px;
+      font-weight: 600;
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      background: var(--surface);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      gap: 12px;
+    }
+
+    .setting-row label {
+      flex: 1;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .setting-row input[type=number] {
+      width: 64px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 600;
+      text-align: center;
+      padding: 6px 4px;
+    }
+
+    .setting-row span { font-size: 12px; color: var(--text-muted); }
+
+    .thresh-row {
+      background: var(--surface);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+    }
+    .thresh-row label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+    .thresh-row label span { font-weight: 600; color: var(--text); }
+    .thresh-row input[type=range] {
+      width: 100%;
+      accent-color: var(--coral);
+    }
+
+    #save-btn {
+      background: var(--coral);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 4px;
+    }
+    #save-btn:active { opacity: 0.85; }
+
+    #close-sheet {
+      background: var(--bg);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      font-size: 14px;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .done-flash { animation: flash 0.5s ease 4; }
+    @keyframes flash { 0%,100%{opacity:1} 50%{opacity:0.15} }
+  </style>
+</head>
+<body>
+
+  <!-- Settings overlay -->
+  <div id="settings-overlay">
+    <div id="settings-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">Settings</div>
+
+      <div class="setting-row">
+        <label>Focus duration →</label>
+        <input type="number" id="focus-inp" value="25" min="1" max="120">
+        <span>min</span>
+      </div>
+
+      <div class="setting-row">
+        <label>Break duration ←</label>
+        <input type="number" id="break-inp" value="5" min="1" max="60">
+        <span>min</span>
+      </div>
+
+      <div class="thresh-row">
+        <label>Tilt sensitivity <span id="thresh-val">25°</span></label>
+        <input type="range" id="thresh-inp" min="10" max="45" value="25" step="5">
+      </div>
+
+      <button id="save-btn">Save &amp; Reset</button>
+      <button id="close-sheet">Cancel</button>
+    </div>
+  </div>
+
+  <header>
+    <div class="version-tag">v1.0.0</div>
+    <div class="app-name">Gravity Pomo</div>
+    <div class="settings-icon" id="settings-trigger">⚙️</div>
+  </header>
+
+  <div id="perm-banner">
+    <p>Tap below to enable the tilt sensor (required on iOS)</p>
+    <button id="perm-btn">Enable Tilt Sensor</button>
+  </div>
+
+  <div class="labels-row">
+    <div class="side-label left">← break <b id="break-lbl">5m</b></div>
+    <div class="side-label right">focus <b id="focus-lbl">25m</b> →</div>
+  </div>
+
+  <div id="tube-wrap">
+    <canvas id="tube"></canvas>
+  </div>
+
+  <div class="timer-section">
+    <div id="timer-val">25:00</div>
+    <div id="mode-lbl">tilt to start</div>
+    <div class="sessions-row" id="sessions-row">
+      <div class="session-dot"></div>
+      <div class="session-dot"></div>
+      <div class="session-dot"></div>
+      <div class="session-dot"></div>
+    </div>
+  </div>
+
+  <div class="bottom-hint">upright = pause · tilt = go</div>
+
+  <script>
+    // ── State ────────────────────────────────────────────────────────────────
+    let focusMins = 25, breakMins = 5, THRESH = 25;
+    let focusRem = focusMins * 60, breakRem = breakMins * 60;
+    let mode = 'idle', lastActive = null;
+    let ticker = null;
+    let rawGamma = 0, smoothGamma = 0;
+    let sessionsDone = 0;
+
+    // ── Canvas ───────────────────────────────────────────────────────────────
+    const canvas = document.getElementById('tube');
+    const ctx = canvas.getContext('2d');
+
+    function resizeTube() {
+      const w = canvas.parentElement.clientWidth;
+      canvas.width = w;
+      canvas.height = 100;
+      drawTube(smoothGamma);
+    }
+
+    function drawTube(g) {
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+      const detected = getDetectedMode(g);
+      const bubbleColor = detected === 'focus' ? '#D85A30' : detected === 'break' ? '#1D9E75' : '#555';
+      const tubeColor   = detected === 'focus' ? '#3a1a0a' : detected === 'break' ? '#0a2a1a' : '#222';
+
+      const TX = 20, TY = 20, TW = W - 40, TH = 36;
+      const MID = TX + TW / 2;
+
+      // Tube
+      ctx.fillStyle = tubeColor;
+      ctx.beginPath(); ctx.roundRect(TX, TY, TW, TH, TH / 2); ctx.fill();
+
+      // Threshold markers
+      const lT = MID - (THRESH / 70) * (TW / 2);
+      const rT = MID + (THRESH / 70) * (TW / 2);
+      ctx.strokeStyle = '#444'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 4]);
+      [lT, MID, rT].forEach(x => {
+        ctx.beginPath(); ctx.moveTo(x, TY + 6); ctx.lineTo(x, TY + TH - 6); ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      // Bubble
+      const clamp = Math.max(-70, Math.min(70, g));
+      const bx = MID + (clamp / 70) * (TW / 2 - 18);
+      const by = TY + TH / 2;
+      ctx.fillStyle = bubbleColor;
+      ctx.beginPath(); ctx.arc(bx, by, 16, 0, Math.PI * 2); ctx.fill();
+
+      // Progress bar
+      const pct = detected === 'focus'
+        ? 1 - focusRem / (focusMins * 60)
+        : detected === 'break'
+        ? 1 - breakRem / (breakMins * 60)
+        : lastActive === 'focus'
+        ? 1 - focusRem / (focusMins * 60)
+        : lastActive === 'break'
+        ? 1 - breakRem / (breakMins * 60)
+        : 0;
+
+      const barY = TY + TH + 12;
+      ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(TX, barY); ctx.lineTo(TX + TW, barY); ctx.stroke();
+      if (pct > 0) {
+        ctx.strokeStyle = bubbleColor;
+        ctx.beginPath(); ctx.moveTo(TX, barY); ctx.lineTo(TX + TW * pct, barY); ctx.stroke();
+      }
+    }
+
+    // ── Timer logic ──────────────────────────────────────────────────────────
+    function getDetectedMode(g) {
+      if (g > THRESH) return 'focus';
+      if (g < -THRESH) return 'break';
+      return 'idle';
+    }
+
+    function fmt(s) {
+      return String(Math.floor(s / 60)).padStart(2,'0') + ':' + String(s % 60).padStart(2,'0');
+    }
+
+    function updateDisplay() {
+      const tv = document.getElementById('timer-val');
+      const ml = document.getElementById('mode-lbl');
+      const dots = document.querySelectorAll('.session-dot');
+      dots.forEach((d, i) => d.classList.toggle('done', i < sessionsDone % 4));
+
+      if (mode === 'focus') {
+        tv.textContent = fmt(focusRem);
+        tv.style.color = '#D85A30';
+        ml.textContent = 'focusing — upright to pause';
+        ml.style.color = '#993C1D';
+      } else if (mode === 'break') {
+        tv.textContent = fmt(breakRem);
+        tv.style.color = '#1D9E75';
+        ml.textContent = 'on break — upright to pause';
+        ml.style.color = '#0F6E56';
+      } else {
+        const t = lastActive === 'focus' ? focusRem : lastActive === 'break' ? breakRem : focusMins * 60;
+        tv.textContent = fmt(t);
+        tv.style.color = '#f0f0f0';
+        ml.textContent = lastActive ? 'paused — tilt to resume' : 'tilt right = focus · tilt left = break';
+        ml.style.color = '#888';
+      }
+    }
+
+    function vibrate(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
+
+    function endTimer(which) {
+      clearInterval(ticker); ticker = null;
+      mode = 'idle';
+      if (which === 'focus') { sessionsDone++; focusRem = focusMins * 60; vibrate([100, 60, 100, 60, 300]); }
+      else { breakRem = breakMins * 60; vibrate([200]); }
+      document.getElementById('timer-val').classList.add('done-flash');
+      setTimeout(() => document.getElementById('timer-val').classList.remove('done-flash'), 2500);
+      const ml = document.getElementById('mode-lbl');
+      ml.textContent = which === 'focus' ? 'session done!' : 'break done!';
+      ml.style.color = which === 'focus' ? '#D85A30' : '#1D9E75';
+    }
+
+    let debounceTimer = null;
+    function applyMode(newMode) {
+      if (newMode === mode) return;
+      clearInterval(ticker); ticker = null;
+      const prev = mode;
+      mode = newMode;
+
+      if (newMode === 'focus') {
+        if (prev === 'break') focusRem = focusMins * 60;
+        lastActive = 'focus';
+        vibrate(50);
+        ticker = setInterval(() => { focusRem--; if (focusRem <= 0) { focusRem = 0; endTimer('focus'); } else { updateDisplay(); } }, 1000);
+      } else if (newMode === 'break') {
+        if (prev === 'focus') breakRem = breakMins * 60;
+        lastActive = 'break';
+        vibrate(30);
+        ticker = setInterval(() => { breakRem--; if (breakRem <= 0) { breakRem = 0; endTimer('break'); } else { updateDisplay(); } }, 1000);
+      }
+      updateDisplay();
+    }
+
+    function onGamma(g) {
+      rawGamma = g;
+      const nm = getDetectedMode(smoothGamma);
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => applyMode(nm), 150);
+    }
+
+    // ── Animation loop ───────────────────────────────────────────────────────
+    function loop() {
+      smoothGamma += (rawGamma - smoothGamma) * 0.1;
+      drawTube(smoothGamma);
+      requestAnimationFrame(loop);
+    }
+    loop();
+
+    // ── Orientation sensor ───────────────────────────────────────────────────
+    function attachOrientation() {
+      window.addEventListener('deviceorientation', e => {
+        onGamma(e.gamma || 0);
+      });
+    }
+
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      document.getElementById('perm-banner').style.display = 'block';
+      document.getElementById('perm-btn').addEventListener('click', () => {
+        DeviceOrientationEvent.requestPermission().then(s => {
+          if (s === 'granted') { attachOrientation(); document.getElementById('perm-banner').style.display = 'none'; }
+        }).catch(console.error);
+      });
+    } else if (typeof DeviceOrientationEvent !== 'undefined') {
+      attachOrientation();
+    }
+
+    // ── Settings sheet ───────────────────────────────────────────────────────
+    document.getElementById('settings-trigger').addEventListener('click', () => {
+      document.getElementById('settings-overlay').classList.add('open');
+    });
+    document.getElementById('close-sheet').addEventListener('click', () => {
+      document.getElementById('settings-overlay').classList.remove('open');
+    });
+    document.getElementById('settings-overlay').addEventListener('click', e => {
+      if (e.target === document.getElementById('settings-overlay'))
+        document.getElementById('settings-overlay').classList.remove('open');
+    });
+
+    document.getElementById('thresh-inp').addEventListener('input', function() {
+      THRESH = parseInt(this.value);
+      document.getElementById('thresh-val').textContent = THRESH + '°';
+    });
+
+    document.getElementById('save-btn').addEventListener('click', () => {
+      focusMins = Math.max(1, Math.min(120, parseInt(document.getElementById('focus-inp').value) || 25));
+      breakMins  = Math.max(1, Math.min(60,  parseInt(document.getElementById('break-inp').value)  || 5));
+      THRESH = parseInt(document.getElementById('thresh-inp').value) || 25;
+      focusRem = focusMins * 60; breakRem = breakMins * 60;
+      clearInterval(ticker); ticker = null;
+      mode = 'idle'; lastActive = null; sessionsDone = 0;
+      document.getElementById('focus-lbl').textContent = focusMins + 'm';
+      document.getElementById('break-lbl').textContent = breakMins + 'm';
+      document.getElementById('settings-overlay').classList.remove('open');
+      updateDisplay();
+    });
+
+    // ── Init ─────────────────────────────────────────────────────────────────
+    window.addEventListener('resize', resizeTube);
+    resizeTube();
+    updateDisplay();
+  </script>
+</body>
+</html>
